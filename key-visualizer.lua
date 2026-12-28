@@ -192,6 +192,16 @@ local function labels()
 end
 
 local last_payload = ""
+-- JSON array of strings. Labels can contain a quote (Shift+') or a backslash
+-- (\), so every value is escaped instead of just wrapped in quotes.
+local function json_list(parts)
+  local out = {}
+  for i, v in ipairs(parts) do
+    out[i] = '"' .. v:gsub('[\\"]', '\\%0') .. '"'
+  end
+  return table.concat(out, ",")
+end
+
 -- Publishes the current label set. `finished` marks the payload as the end of
 -- a chord: its keys travel as `chord` next to the currently held keys, and
 -- the panel counts the combination exactly once. Without it, the payload is
@@ -199,13 +209,9 @@ local last_payload = ""
 local function emit(finished)
   if not STATE_FILE then return end
   local parts = labels()
-  local payload = '{"keys":['
-  if #parts > 0 then
-    payload = payload .. '"' .. table.concat(parts, '","') .. '"'
-  end
-  payload = payload .. '],"t":' .. os.time()
+  local payload = '{"keys":[' .. json_list(parts) .. '],"t":' .. os.time()
   if finished and #finished > 0 then
-    payload = payload .. ',"done":true,"chord":["' .. table.concat(finished, '","') .. '"]'
+    payload = payload .. ',"done":true,"chord":[' .. json_list(finished) .. ']'
   end
   payload = payload .. '}'
   if payload == last_payload then return end
