@@ -56,9 +56,19 @@ Item {
   // D-pad and the drag both mean the same thing and never diverge. The card's
   // Y is derived from offsetY below, so crossing the half never jumps.
   property bool isTopHalf: false
+  // Logical height of the surface the panel covers. The panel is a full-screen
+  // layer surface, but its height is only real once the window is mapped; while
+  // it is hidden (config load, or picking a bottom preset from the menu with
+  // nothing on screen) panel.height is a placeholder. Preset math anchors to
+  // the screen instead, and falls back to the panel when no screen is known.
+  function surfaceHeight() {
+    var s = panel && panel.screen ? panel.screen : Quickshell.screens[0]
+    if (s && s.height > 0) return s.height
+    return panel ? panel.height : 0
+  }
   function updateIsTopHalf() {
     if (!panel) return
-    var n = root.offsetY < panel.height / 2
+    var n = root.offsetY < root.surfaceHeight() / 2
     if (n !== isTopHalf) isTopHalf = n
   }
 
@@ -234,7 +244,7 @@ Item {
     var borderTop = card ? card.borderTop : 0
     var borderBottom = card ? card.borderBottom : 0
     if (root.position.indexOf("top") !== -1) return root.margin + borderTop + root.cardPad
-    return panel.height - root.margin - borderBottom - root.cardPad - root.chipHeight
+    return root.surfaceHeight() - root.margin - borderBottom - root.cardPad - root.chipHeight
   }
 
   // History stacking direction derived from the adaptive anchor. Recomputed
@@ -935,7 +945,7 @@ Item {
         var groupTop = root.isTopHalf ? cy - bannerH : cy
         var groupBottom = root.isTopHalf ? cy + card.height : cy + card.height + bannerH
         if (groupTop < 0) cy += -groupTop
-        else if (groupBottom > panel.height) cy -= (groupBottom - panel.height)
+        else if (groupBottom > root.surfaceHeight()) cy -= (groupBottom - root.surfaceHeight())
         return cy + root.shakeY
       }
       color: Util.alpha(Commons.Color.popups.background, 0.97)
